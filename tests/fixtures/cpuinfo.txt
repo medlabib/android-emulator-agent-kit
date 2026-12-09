@@ -1,2 +1,6 @@
-  5% 1234/com.example.app: 4% user + 1% kernel
-  2% 999/system_server: 1% user + 1% kernel
+Load: 2.1 / 1.8 / 1.2
+CPU usage from 1000ms to 0ms ago:
+  18% 1234/com.example.app: 12% user + 6% kernel / faults: 1200 minor
+  12% 500/system_server: 8% user + 4% kernel
+  7% 777/com.android.launcher: 5% user + 2% kernel
+  4% 1000/surfaceflinger: 1% user + 3% kernel

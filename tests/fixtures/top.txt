@@ -1,2 +1,5 @@
-PID USER PR NI VIRT RES SHR S %CPU %MEM TIME+ COMMAND
-1234 u0_a1 10 0 1G 20M 8M S 7.5 1.0 0:01.23 com.example.app
+Tasks: 348 total, 2 running, 346 sleeping
+  PID USER      PR  NI VIRT  RES  SHR S[%CPU] %MEM     TIME+ COMMAND
+ 1234 u0_a123   20   0 2.1G 180M  90M S 18.4  2.2  01:22.10 com.example.app
+  500 system    20   0 1.8G 220M 100M S  7.2  2.7  02:10.12 system_server
+  777 u0_a42    20   0 1.1G  80M  40M S  3.1  1.0  00:20.00 com.android.launcher

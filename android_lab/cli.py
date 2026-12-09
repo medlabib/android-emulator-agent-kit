@@ -39,17 +39,23 @@ def main(argv=None):
    _json(res) if a.json else print(json.dumps(res,indent=2));return 0
   if a.command=="profile":
    if not a.serial or not a.package:raise ValueError("profile run requires --serial and --package")
-   if a.duration<1 or a.sample_interval<=0:raise ValueError("duration and sample interval must be positive")
+   if a.duration<1 or a.sample_interval<=0 or a.idle_observation<0:raise ValueError("duration and sample interval must be positive; idle observation cannot be negative")
    validate_package(a.package);serial=adb.resolve_serial(a.serial);session=ProfileSession(adb,serial,a.package,a.output)
    control=pathlib.Path(a.output)/"control.json";phasefile=pathlib.Path(a.output)/"phases.json"
-   deadline=time.monotonic()+a.duration; i=0
+   session.sample(0); session.mark("startup"); deadline=time.monotonic()+a.duration; i=1
    while time.monotonic()<deadline:
     if sys.stdin.isatty() and select.select([sys.stdin],[],[],0)[0] and sys.stdin.read(1)=="":break
     if control.exists() and json.loads(control.read_text()).get("stop"):break
     if phasefile.exists():
      for mark in json.loads(phasefile.read_text()):
-      if mark not in session.phases:session.phases.append(mark)
+      if mark not in session.phases:
+       session.phases.append(mark)
+       if mark.get("phase") not in ("baseline","idle"): session.checkpoint(mark.get("phase"))
     session.sample(i);i+=1;time.sleep(min(a.sample_interval,max(0,deadline-time.monotonic())))
+   if a.idle_observation>0:
+    session.checkpoint("during-workflow"); session.mark("idle"); idle_deadline=time.monotonic()+a.idle_observation; session.checkpoint("idle")
+    while time.monotonic()<idle_deadline:
+     session.sample(i);i+=1;time.sleep(min(a.sample_interval,max(0,idle_deadline-time.monotonic())))
    metrics=session.finish()
    if a.perfetto:
     from .collectors.perfetto import capture

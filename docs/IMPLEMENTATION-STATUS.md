@@ -1,9 +1,7 @@
 # Implementation status
 
-Completed: stdlib package, explicit ADB targeting, device inspection, parsers, bounded logcat, session artifacts, phase marks/control file, report/compare, CLI and test fixtures.
+Completed: stdlib package and CLI; explicit serial targeting and bounded subprocesses; capability probes; parser fixtures; sampled CPU/memory/battery/thermal data; baseline/during/idle phase coverage; checkpointed gfxinfo evidence; metric records; report/compare; optional bounded Perfetto capture; fake ADB coverage. Legacy CLI and evidence packager remain intact.
 
-Incomplete/known limits: predefined app journey automation is not implemented; `--no-journey` leaves app interaction to the agent. Perfetto source configuration support varies. Thermal and batterystats output varies by OEM. CPU aggregation is sample based and does not claim sustained workload coverage.
+Still incomplete: predefined journey automation; real-device validation; Perfetto source validation on real Android builds; OEM and Android-version variance characterization. CPU aggregation is sample based and does not claim sustained workload coverage. Thermal/batterystats output and gfxinfo availability vary by platform.
 
-Real-device validation: NOT validated on real hardware because no adb/device is attached in this environment. Validation run in the implementation environment: `python -m compileall -q android_lab tools tests` succeeded; `python -m unittest discover -s tests -v` ran 30 tests, passed, and skipped 2 opt-in Android integration tests. CLI help, missing-ADB structured JSON, and fake-ADB fixture sessions/report/compare were exercised. The exact session artifact files were confirmed.
-
-Next tasks: validate against Android 10–16 physical devices from multiple vendors; refine Perfetto config compatibility; add app launch/idle phase automation and robust multi-sample phase summaries.
+Real-device validation: NOT performed. Tests and the profile end-to-end run use fake ADB only. Validation: `python3 -m compileall -q android_lab tools tests` succeeded; `python3 -m unittest discover -s tests -v` ran 34 tests, passed, and skipped 2 opt-in Android integration tests. The fake-ADB CLI test ran a profile with `--idle-observation 1`, verified idle samples and distinct gfxinfo checkpoints, and observed report status `regression` from the fixture crash/ANR and rendering data.

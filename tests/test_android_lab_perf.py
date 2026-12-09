@@ -16,9 +16,12 @@ class ParserTests(unittest.TestCase):
   for hz,budget in ((60,16.667),(90,11.111),(120,8.333)):
    x=parse_gfxinfo('---PROFILEDATA---\n'+rows,hz);self.assertEqual(x['budget_ms'],round(1000/hz,3));self.assertEqual(x['total_frames'],3)
   self.assertEqual(x['janky_frames'],3);self.assertAlmostEqual(x['janky_percentage'],100);self.assertEqual(x['p50_ms'],20)
+  self.assertEqual(x['p95_ms'],38)
   self.assertEqual(parse_gfxinfo('broken')['status'],'unavailable')
  def test_memory_versions_empty_and_units(self):
   x=parse_meminfo('Java Heap: 2048\nNative Heap: 1024\nTotal PSS: 4096\nTOTAL 8192');self.assertEqual(x['total_pss_mb'],4);self.assertEqual(parse_meminfo('')["status"],'unavailable')
+  from android_lab.session import memory_interpretation
+  self.assertIn('unchanged',memory_interpretation(0));self.assertIn('increased',memory_interpretation(1));self.assertIn('decreased',memory_interpretation(-1))
  def test_cpu_parsers_and_malformed(self):
   self.assertEqual(parse_cpuinfo('  12% 1234/com.foo.app: x','com.foo.app')['process_cpu_percent'],12)
   self.assertEqual(parse_top('PID USER %CPU NAME\n7 u 5% com.foo.app','com.foo.app')['process_cpu_percent'],5)
@@ -27,7 +30,25 @@ class ParserTests(unittest.TestCase):
   b=parse_battery('level: 85\ntemperature: 321\nvoltage: 4000\nstatus: 2');self.assertEqual(b['temperature_c'],32.1);self.assertEqual(b['power_attribution']['status'],'unsupported')
   self.assertEqual(parse_batterystats('nothing')['status'],'unavailable')
   self.assertEqual(parse_thermal('Thermal Status: 3')['status_name'],'severe');self.assertEqual(parse_thermal('')['status'],'unavailable')
+  self.assertEqual(parse_battery('level: full')['status'],'unavailable')
+  self.assertEqual(parse_thermal('Thermal Status: unknown')['status'],'unavailable')
   h=parse_health('FATAL EXCEPTION\nANR in foo','Process foo died');self.assertEqual((h['crashes'],h['ans'],h['restarts']),(1,1,1))
+ def test_fixture_malformed_and_truncated_inputs_are_safe(self):
+  f=Path(__file__).parent/'fixtures'
+  self.assertEqual(parse_gfxinfo((f/'gfxinfo_truncated.txt').read_text())['status'],'unavailable')
+  self.assertEqual(parse_meminfo((f/'meminfo_truncated.txt').read_text())['status'],'unavailable')
+  self.assertEqual(parse_cpuinfo((f/'cpuinfo_malformed.txt').read_text(),'com.example.app')['status'],'unavailable')
+  self.assertEqual(parse_battery((f/'battery_malformed.txt').read_text())['status'],'unavailable')
+  self.assertEqual(parse_thermal((f/'thermal_malformed.txt').read_text())['status'],'unavailable')
+  self.assertEqual(parse_health((f/'logcat_truncated.txt').read_text(),'')['crashes'],0)
+ def test_multiple_device_resolution_filters_states_and_explicit_serial(self):
+  from unittest.mock import patch
+  client=AdbClient('adb')
+  with patch.object(client,'devices',return_value=[{'serial':'ready-a','state':'device'},{'serial':'ready-b','state':'device'},{'serial':'offline','state':'offline'},{'serial':'unauth','state':'unauthorized'}]):
+   with self.assertRaisesRegex(AdbError,'Multiple devices') as caught:client.resolve_serial()
+   self.assertIn('ready-a',str(caught.exception));self.assertEqual(client.resolve_serial('offline'),'offline')
+  with patch.object(client,'devices',return_value=[{'serial':'offline','state':'offline'},{'serial':'unauth','state':'unauthorized'}]):
+   with self.assertRaisesRegex(AdbError,'No ready devices'):client.resolve_serial()
  def test_validation_and_metric_schema(self):
   self.assertEqual(validate_package('com.example.app'),'com.example.app')
   for v in ('com..bad','x;id'):
@@ -35,6 +56,12 @@ class ParserTests(unittest.TestCase):
   with self.assertRaises(ValueError):validate_serial('x;bad')
   d=Metric(1,'ms','measured','high').to_dict();self.assertEqual(set(d),{'value','unit','status','confidence','limitations','source','timestamp'})
   with self.assertRaises(ValueError):Metric(status='pass')
+ def test_report_budget_classification_and_sections(self):
+  from android_lab.report import build_report
+  manifest={'device':{},'package_info':{},'package':'com.example.app','serial':'device','duration_seconds':2}
+  metrics={'samples':[],'gfxinfo_checkpoints':[{'gfxinfo':{'status':'measured','janky_percentage':12,'total_frames':10,'p50_ms':10,'p95_ms':20,'p99_ms':25}}],'memory_delta_mb':0,'memory_interpretation':'Memory was unchanged during observation.','phase_summaries':{},'coverage':{},'health':{'crashes':0,'anrs':0,'restarts':0},'metric_records':{}}
+  report=build_report(manifest,metrics);self.assertIn('**Status: regression**',report)
+  for heading in ('Device/environment','App package/version','Session duration','Measurement coverage','Rendering','CPU behavior','Memory behavior','Battery observations','Thermal observations','Crashes/ANRs/restarts','Idle behavior','Warnings/limitations','Raw evidence links','Recommended next steps'):self.assertIn('## '+heading,report)
  @mock_module.patch('android_lab.adb.subprocess.run')
  def test_adb_command_timeout_explicit_serial(self,mock_run):
   import subprocess
@@ -78,3 +105,9 @@ class SessionTests(unittest.TestCase):
     self.assertTrue((Path(tmp)/name).exists(),name)
    self.assertIn('interaction',(Path(tmp)/'timeline.csv').read_text())
    self.assertEqual(json.loads((Path(tmp)/'manifest.json').read_text())['schema_version'],1)
+   self.assertEqual({x['phase'] for x in metrics['gfxinfo_checkpoints']},{'baseline','interaction'})
+   required={'metric','value','unit','source','timestamp','status','confidence','limitations'}
+   self.assertTrue(metrics['metric_records']);self.assertTrue(all(required<=set(r) for r in metrics['metric_records'].values()))
+   expected={'total_frames','janky_frames','janky_percentage','p50_ms','p90_ms','p95_ms','p99_ms','frames_over_16_67_ms','frames_over_33_33_ms','frames_over_refresh_budget','longest_frame_ms','process_cpu_latest','process_cpu_mean','memory_total_pss_latest','memory_total_pss_delta','thermal_status','battery_level','battery_temperature','crashes','anrs','restarts'}
+   self.assertTrue(expected<=set(metrics['metric_records']))
+   self.assertEqual(len(list((Path(tmp)/'raw/gfxinfo').glob('*.txt'))),len(metrics['gfxinfo_checkpoints']))

@@ -1,3 +1,7 @@
-Thermal Service:
-  mCurrentThermalStatus=2
-  SkinTemp: 31.5
+Thermal Service Dump:
+Thermal Status: 2
+Listeners: 1
+HAL Ready: true
+ThermalEventListener: com.android.server
+Temperature{mValue=38.5, mType=0, mName=skin}
+Temperature{mValue=42.1, mType=2, mName=cpu0}

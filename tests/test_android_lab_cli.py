@@ -1,6 +1,20 @@
 import os, pathlib, subprocess, sys, tempfile, unittest
 
 class FakeAdbCliTests(unittest.TestCase):
+ def test_profile_control_commands(self):
+  from android_lab.cli import main
+  with tempfile.TemporaryDirectory() as tmp:
+   self.assertEqual(main(['profile','status','--output',tmp,'--json']),0)
+   self.assertEqual(main(['profile','mark','idle','--output',tmp,'--json']),0)
+   self.assertEqual(main(['profile','stop','--output',tmp,'--json']),0)
+   self.assertTrue((pathlib.Path(tmp)/'control.json').exists());self.assertTrue((pathlib.Path(tmp)/'phases.json').exists())
+ def test_profile_control_commands(self):
+  from android_lab.cli import main
+  with tempfile.TemporaryDirectory() as tmp:
+   self.assertEqual(main(['profile','status','--output',tmp,'--json']),0)
+   self.assertEqual(main(['profile','mark','idle','--output',tmp,'--json']),0)
+   self.assertEqual(main(['profile','stop','--output',tmp,'--json']),0)
+   self.assertTrue((pathlib.Path(tmp)/'control.json').exists());self.assertTrue((pathlib.Path(tmp)/'phases.json').exists())
  def test_cli_devices_inspect_profile_report_compare(self):
   repo=pathlib.Path(__file__).resolve().parents[1];fixtures=pathlib.Path(__file__).parent/'fixtures'
   with tempfile.TemporaryDirectory() as tmp:
@@ -43,8 +57,13 @@ elif "batterystats" in s: print("Wake lock fixture")
    outputs=[]
    for label in ('A','B'):
     out=pathlib.Path(tmp)/label
-    self.assertEqual(call('profile','--serial','fixture-1','--package','com.example.app','--duration','1','--sample-interval','0.4','--output',str(out),'--no-journey').returncode,0)
+    self.assertEqual(call('profile','--serial','fixture-1','--package','com.example.app','--duration','1','--sample-interval','0.4','--idle-observation','1','--output',str(out),'--no-journey').returncode,0)
     for name in ('manifest.json','metrics.json','timeline.csv','report.md'):self.assertTrue((out/name).exists())
+    import json
+    metrics=json.loads((out/'metrics.json').read_text())
+    self.assertGreater(metrics['phase_summaries']['idle']['sample_count'],0)
+    self.assertIn('during-workflow',[x['phase'] for x in metrics['gfxinfo_checkpoints']])
+    self.assertIn('**Status: regression**',(out/'report.md').read_text())
     outputs.append(out)
    self.assertEqual(call('report',str(outputs[0])).returncode,0)
    self.assertEqual(call('compare',str(outputs[0]),str(outputs[1]),'--json').returncode,0)

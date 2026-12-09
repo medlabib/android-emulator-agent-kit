@@ -1,9 +1,30 @@
 Applications Memory Usage (in Kilobytes):
-Java Heap: 2048
-Native Heap: 4096
-Graphics: 512
-Private Dirty: 1024
-Shared Dirty: 256
-Total PSS: 8192
-SwapPss: 128
-TOTAL 12000
+Uptime: 123456 Realtime: 123456
+** MEMINFO in pid 1234 [com.example.app] **
+                   Pss  Private  Private  SwapPss     Heap     Heap     Heap
+                 Total   Dirty   Clean   Dirty      Size     Alloc     Free
+                ------  ------  ------  ------  ------  ------  ------
+  Native Heap    24576   24300      20     128    32768    21200    11568
+  Dalvik Heap    16384   16000      12      64    24576    15120     9456
+ Dalvik Other     2048    1800      40       0
+        Stack      512     500       0       0
+       Graphics    8192    7800       0       0
+  Private Other   10240    9000     120      32
+  System          4096       0    4096       0
+ TOTAL PSS:      66100   59400    4288     224
+ App Summary
+                       Pss(KB)
+                        ------
+           Java Heap:    18240
+         Native Heap:    24576
+                Code:     5210
+               Stack:      512
+            Graphics:     8192
+       Private Other:     9370
+              System:     4096
+          TOTAL PSS:    66100
+      TOTAL SWAP PSS:   224
+ Objects
+               Views: 128
+         ViewRootImpl: 2
+             AppContexts: 4
