@@ -1,0 +1,9 @@
+Applications Memory Usage (in Kilobytes):
+Java Heap: 2048
+Native Heap: 4096
+Graphics: 512
+Private Dirty: 1024
+Shared Dirty: 256
+Total PSS: 8192
+SwapPss: 128
+TOTAL 12000

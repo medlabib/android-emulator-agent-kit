@@ -1,0 +1,3 @@
+Thermal Service:
+  mCurrentThermalStatus=2
+  SkinTemp: 31.5

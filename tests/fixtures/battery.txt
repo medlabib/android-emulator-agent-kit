@@ -1,0 +1,7 @@
+Current Battery Service state:
+  AC powered: false
+  status: 3
+  health: 2
+  level: 87
+  voltage: 4012
+  temperature: 298
