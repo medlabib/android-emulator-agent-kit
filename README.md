@@ -169,3 +169,41 @@ The emulator integration checks are opt-in and require a booted device:
 ANDROID_LAB_INTEGRATION=1 ANDROID_SERIAL=emulator-5554 \
 python -m unittest tests.test_integration_android_lab -v
 ```
+
+## Android performance observability
+
+The `android_lab` package adds local, explicit-target performance profiling for physical devices (primary) and emulators (secondary). It reports measured, estimated, unavailable, or unsupported values with confidence and limitations. It does not upload data, invent missing measurements, automate a predefined app journey, or estimate app watts. Rendering timing is from `dumpsys gfxinfo`; Perfetto FrameTimeline is the deeper presentation-timing source.
+
+### Quick start
+
+```bash
+python -m android_lab devices --json
+python -m android_lab inspect --serial DEVICE_SERIAL --json
+python -m android_lab profile --serial DEVICE_SERIAL --package com.example.app --duration 120 --output artifacts/run
+# In another terminal, mark work phases or stop early:
+python -m android_lab profile mark interaction --output artifacts/run --json
+python -m android_lab profile stop --output artifacts/run --json
+python -m android_lab report artifacts/run
+python -m android_lab compare artifacts/baseline artifacts/run --json
+```
+
+The profile command samples while it runs. With `--no-journey`, the agent drives the app manually. `profile stop` writes a local atomic control file. See [Performance toolkit](docs/PERFORMANCE-TOOLKIT.md), [metrics](docs/METRICS.md), and [limitations](docs/LIMITATIONS.md).
+
+### Device setup
+
+Enable Developer options and USB debugging on a physical Android device, connect it, approve the host, then choose the serial from `adb devices -l`. Physical devices are the primary benchmark target. For emulator investigation, use a Google Play AVD where required. Start the AVD with hardware graphics by default:
+
+```bash
+emulator -avd NAME -gpu host
+```
+
+Use `-gpu swiftshader_indirect` only as an explicit software-rendering fallback. Emulator performance numbers are not physical-device benchmarks because host scheduling, virtualized GPU, thermal behavior, radio, and hardware differ.
+
+### Agent workflow
+
+1. Inspect the selected device and record app version/environment.
+2. Start a profile, then mark `startup`, `interaction`, `scrolling`, `idle`, `background`, and `teardown` as the agent drives those states.
+3. Stop or allow duration to elapse; inspect report and raw evidence.
+4. Compare only equivalent sessions and describe deltas with the reported status and limitations.
+
+Console entry point: `android-lab` (same CLI as `python -m android_lab`). The legacy `python tools/android_lab.py` and evidence packager remain available.
