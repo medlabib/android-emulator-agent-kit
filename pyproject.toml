@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "android-emulator-agent-kit"
+version = "0.2.0"
+description = "Local-first Android performance observability for coding agents"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.scripts]
+android-lab = "android_lab.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["android_lab*"]

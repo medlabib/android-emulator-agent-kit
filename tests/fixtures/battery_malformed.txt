@@ -1,0 +1,2 @@
+level: full
+temperature: hot

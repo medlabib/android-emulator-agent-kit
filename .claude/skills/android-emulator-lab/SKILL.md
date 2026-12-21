@@ -188,3 +188,16 @@ python tools/android_lab.py force-stop --serial emulator-5554 --package com.exam
 
 Text entry is limited to a conservative ASCII subset to avoid shell metacharacter surprises. Use Appium for Unicode, complex input, and selector-based interaction. Force-stop terminates the app process but does not clear app data. No command silently selects a device.
 Use `doctor` before selecting a serial when diagnosing setup failures. With `--json`, errors are machine-readable on stderr and commands preserve non-zero exit codes.
+
+## Performance profiling
+
+Use the new stdlib CLI for bounded local performance observations:
+```bash
+python -m android_lab devices --json
+python -m android_lab inspect --serial <SERIAL> --json
+python -m android_lab profile --serial <SERIAL> --package com.example.app --duration 120 --output artifacts/perf
+python -m android_lab profile mark scrolling --output artifacts/perf --json
+python -m android_lab profile stop --output artifacts/perf --json
+python -m android_lab report artifacts/perf
+```
+Physical devices are the primary benchmark target. Each metric carries measured/estimated/unavailable/unsupported status and limitations. gfxinfo is rendering timing, not display presentation; app power attribution is unsupported. Review `docs/METRICS.md` and `docs/LIMITATIONS.md` before interpreting numbers.

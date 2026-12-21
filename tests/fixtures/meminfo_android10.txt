@@ -1,0 +1,11 @@
+Applications Memory Usage (in Kilobytes):
+** MEMINFO in pid 222 [com.legacy.app] **
+                   Pss  Private  Shared  Heap Size
+  Native Heap    12000    11800     1200     18000
+  Dalvik Heap    16000    15500      300     24000
+  TOTAL PSS:     38000    TOTAL SWAP PSS: 0
+ App Summary
+ Java Heap: 17200
+ Native Heap: 12000
+ Graphics: 2000
+ TOTAL: 46000
